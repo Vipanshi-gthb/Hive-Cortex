@@ -56,4 +56,17 @@ public class DebugSecurityController {
                 "authorities", auth.getAuthorities().stream().map(Object::toString).toList()
         ));
     }
+
+    /**
+     * Role-restricted debug endpoint for PROMPT 010 verification.
+     * Restricted strictly to users with the PROJECT_MANAGER role.
+     */
+    @GetMapping("/pm-only")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('PROJECT_MANAGER')")
+    public ResponseEntity<Map<String, String>> pmOnlyAccess() {
+        return ResponseEntity.ok(Map.of(
+                "message", "Access granted: You are an authorized PROJECT_MANAGER."
+        ));
+    }
+
 }
