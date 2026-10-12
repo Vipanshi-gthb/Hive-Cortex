@@ -185,6 +185,37 @@ public class GlobalExceptionHandler {
     }
 
     // -------------------------------------------------------------------------
+    // 401 — Unauthorized / Bad Credentials
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleBadCredentials(
+            org.springframework.security.authentication.BadCredentialsException ex) {
+
+        log.debug("Authentication failed: {}", ex.getMessage());
+        return ErrorResponse.of(
+                "UNAUTHORIZED",
+                "Invalid email or password."
+        ).toResponse(HttpStatus.UNAUTHORIZED);
+    }
+
+    // -------------------------------------------------------------------------
+    // 403 — Forbidden / Access Denied
+    // -------------------------------------------------------------------------
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(
+            org.springframework.security.access.AccessDeniedException ex) {
+
+        log.debug("Access denied: {}", ex.getMessage());
+        return ErrorResponse.of(
+                "FORBIDDEN",
+                "You do not have permission to access this resource."
+        ).toResponse(HttpStatus.FORBIDDEN);
+    }
+
+
+    // -------------------------------------------------------------------------
     // 500 — Unhandled / Internal Server Error
     // -------------------------------------------------------------------------
 
