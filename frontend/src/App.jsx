@@ -8,6 +8,8 @@ import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import PmConsole from './pages/PmConsole'
 import Unauthorized from './pages/Unauthorized'
+import Projects from './pages/Projects'
+import ProjectDetail from './pages/ProjectDetail'
 
 function App() {
   return (
@@ -24,6 +26,22 @@ function App() {
               <Route path="/unauthorized" element={<Unauthorized />} />
 
               {/* Authenticated Protected Routes */}
+              <Route
+                path="/projects"
+                element={
+                  <ProtectedRoute>
+                    <Projects />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id"
+                element={
+                  <ProtectedRoute>
+                    <ProjectDetail />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/dashboard"
                 element={

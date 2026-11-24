@@ -60,6 +60,9 @@ class TaskSprintMilestoneControllerTest {
     @Autowired
     private TaskRepository taskRepository;
 
+    @Autowired
+    private CommentRepository commentRepository;
+
     private User pmUser;
     private User devMemberUser;
     private User devNonMemberUser;
@@ -71,6 +74,7 @@ class TaskSprintMilestoneControllerTest {
 
     @BeforeEach
     void setUp() {
+        commentRepository.deleteAll();
         taskRepository.deleteAll();
         milestoneRepository.deleteAll();
         sprintRepository.deleteAll();

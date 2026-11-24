@@ -56,7 +56,7 @@ export function clearStoredAuth() {
  * @param {RequestInit} [options] - Standard fetch options
  * @returns {Promise<any>} Parsed JSON response body
  */
-async function request(path, options = {}) {
+export async function request(path, options = {}) {
   const url = `${BASE_URL}${path}`
   const token = getStoredToken()
 

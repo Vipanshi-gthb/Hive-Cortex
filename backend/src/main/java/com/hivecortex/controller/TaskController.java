@@ -1,13 +1,18 @@
 package com.hivecortex.controller;
 
+import com.hivecortex.dto.CommentRequest;
+import com.hivecortex.dto.CommentResponse;
 import com.hivecortex.dto.TaskRequest;
 import com.hivecortex.dto.TaskResponse;
+import com.hivecortex.service.CommentService;
 import com.hivecortex.service.TaskService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -15,9 +20,11 @@ import java.util.UUID;
 public class TaskController {
 
     private final TaskService taskService;
+    private final CommentService commentService;
 
-    public TaskController(TaskService taskService) {
+    public TaskController(TaskService taskService, CommentService commentService) {
         this.taskService = taskService;
+        this.commentService = commentService;
     }
 
     @GetMapping("/{id}")
@@ -46,5 +53,28 @@ public class TaskController {
     ) {
         taskService.deleteTask(id, principal.getName());
         return ResponseEntity.noContent().build();
+    }
+
+    // -------------------------------------------------------------------------
+    // Task Comments
+    // -------------------------------------------------------------------------
+
+    @GetMapping("/{id}/comments")
+    public ResponseEntity<List<CommentResponse>> getComments(
+            @PathVariable UUID id,
+            Principal principal
+    ) {
+        List<CommentResponse> comments = commentService.getComments(id, principal.getName());
+        return ResponseEntity.ok(comments);
+    }
+
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<CommentResponse> createComment(
+            @PathVariable UUID id,
+            @Valid @RequestBody CommentRequest request,
+            Principal principal
+    ) {
+        CommentResponse comment = commentService.createComment(id, request, principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(comment);
     }
 }

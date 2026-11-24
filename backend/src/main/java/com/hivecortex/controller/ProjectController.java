@@ -187,12 +187,35 @@ public class ProjectController {
     @GetMapping("/{id}/tasks")
     public ResponseEntity<List<TaskResponse>> getTasks(
             @PathVariable UUID id,
+            @RequestParam(required = false) com.hivecortex.entity.TaskStatus status,
+            @RequestParam(required = false) com.hivecortex.entity.TaskPriority priority,
+            @RequestParam(required = false) UUID assigneeId,
+            @RequestParam(required = false) UUID assignee,
             @RequestParam(required = false) UUID epicId,
+            @RequestParam(required = false) UUID epic,
             @RequestParam(required = false) UUID sprintId,
+            @RequestParam(required = false) UUID sprint,
             @RequestParam(required = false) UUID milestoneId,
+            @RequestParam(required = false) UUID milestone,
+            @RequestParam(required = false) String q,
             Principal principal
     ) {
-        List<TaskResponse> tasks = taskService.getTasks(id, epicId, sprintId, milestoneId, principal.getName());
+        UUID effectiveAssignee = assigneeId != null ? assigneeId : assignee;
+        UUID effectiveEpic = epicId != null ? epicId : epic;
+        UUID effectiveSprint = sprintId != null ? sprintId : sprint;
+        UUID effectiveMilestone = milestoneId != null ? milestoneId : milestone;
+
+        List<TaskResponse> tasks = taskService.getTasks(
+                id,
+                status,
+                priority,
+                effectiveAssignee,
+                effectiveEpic,
+                effectiveSprint,
+                effectiveMilestone,
+                q,
+                principal.getName()
+        );
         return ResponseEntity.ok(tasks);
     }
 

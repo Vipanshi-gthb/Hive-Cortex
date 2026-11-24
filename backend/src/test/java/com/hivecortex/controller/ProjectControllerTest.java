@@ -7,10 +7,7 @@ import com.hivecortex.entity.Project;
 import com.hivecortex.entity.ProjectStatus;
 import com.hivecortex.entity.Role;
 import com.hivecortex.entity.User;
-import com.hivecortex.repository.EpicRepository;
-import com.hivecortex.repository.ProjectMemberRepository;
-import com.hivecortex.repository.ProjectRepository;
-import com.hivecortex.repository.UserRepository;
+import com.hivecortex.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +56,18 @@ class ProjectControllerTest {
     @Autowired
     private EpicRepository epicRepository;
 
+    @Autowired
+    private SprintRepository sprintRepository;
+
+    @Autowired
+    private MilestoneRepository milestoneRepository;
+
+    @Autowired
+    private TaskRepository taskRepository;
+
+    @Autowired
+    private CommentRepository commentRepository;
+
     private User pmUser;
     private User devMemberUser;
     private User devNonMemberUser;
@@ -69,6 +78,10 @@ class ProjectControllerTest {
 
     @BeforeEach
     void setUp() {
+        commentRepository.deleteAll();
+        taskRepository.deleteAll();
+        milestoneRepository.deleteAll();
+        sprintRepository.deleteAll();
         epicRepository.deleteAll();
         projectMemberRepository.deleteAll();
         projectRepository.deleteAll();

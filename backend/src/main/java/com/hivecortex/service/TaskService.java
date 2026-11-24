@@ -48,9 +48,13 @@ public class TaskService {
     @Transactional(readOnly = true)
     public List<TaskResponse> getTasks(
             UUID projectId,
+            TaskStatus status,
+            TaskPriority priority,
+            UUID assigneeId,
             UUID epicId,
             UUID sprintId,
             UUID milestoneId,
+            String query,
             String currentUserEmail
     ) {
         User currentUser = userRepository.findByEmail(currentUserEmail)
@@ -61,18 +65,18 @@ public class TaskService {
 
         projectService.validateAccess(project, currentUser);
 
-        List<Task> tasks;
-        if (epicId != null) {
-            tasks = taskRepository.findByProjectIdAndEpicIdOrderByCreatedAtDesc(projectId, epicId);
-        } else if (sprintId != null) {
-            tasks = taskRepository.findByProjectIdAndSprintIdOrderByCreatedAtDesc(projectId, sprintId);
-        } else if (milestoneId != null) {
-            tasks = taskRepository.findByProjectIdAndMilestoneIdOrderByCreatedAtDesc(projectId, milestoneId);
-        } else {
-            tasks = taskRepository.findByProjectIdOrderByCreatedAtDesc(projectId);
-        }
+        org.springframework.data.jpa.domain.Specification<Task> spec = TaskSpecification.withFilters(
+                projectId,
+                status,
+                priority,
+                assigneeId,
+                epicId,
+                sprintId,
+                milestoneId,
+                query
+        );
 
-        return tasks.stream().map(TaskResponse::fromEntity).toList();
+        return taskRepository.findAll(spec).stream().map(TaskResponse::fromEntity).toList();
     }
 
     @Transactional(readOnly = true)

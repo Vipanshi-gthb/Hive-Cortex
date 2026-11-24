@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { LogOut, LayoutDashboard, Terminal } from 'lucide-react'
+import { LogOut, LayoutDashboard, Terminal, FolderKanban } from 'lucide-react'
 
 const ROLE_STYLES = {
   PROJECT_MANAGER: {
@@ -65,6 +65,22 @@ export default function Navbar() {
               >
                 Overview
               </NavLink>
+
+              {isAuthenticated && (
+                <NavLink
+                  to="/projects"
+                  className={({ isActive }) =>
+                    `px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
+                      isActive
+                        ? 'text-white bg-slate-800/80'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    }`
+                  }
+                >
+                  <FolderKanban className="w-4 h-4" />
+                  Projects
+                </NavLink>
+              )}
 
               {isAuthenticated && (
                 <NavLink
