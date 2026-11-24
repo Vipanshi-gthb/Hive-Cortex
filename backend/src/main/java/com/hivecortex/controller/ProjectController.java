@@ -1,8 +1,7 @@
 package com.hivecortex.controller;
 
 import com.hivecortex.dto.*;
-import com.hivecortex.service.EpicService;
-import com.hivecortex.service.ProjectService;
+import com.hivecortex.service.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,10 +17,22 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final EpicService epicService;
+    private final SprintService sprintService;
+    private final MilestoneService milestoneService;
+    private final TaskService taskService;
 
-    public ProjectController(ProjectService projectService, EpicService epicService) {
+    public ProjectController(
+            ProjectService projectService,
+            EpicService epicService,
+            SprintService sprintService,
+            MilestoneService milestoneService,
+            TaskService taskService
+    ) {
         this.projectService = projectService;
         this.epicService = epicService;
+        this.sprintService = sprintService;
+        this.milestoneService = milestoneService;
+        this.taskService = taskService;
     }
 
     @PostMapping
@@ -121,5 +132,77 @@ public class ProjectController {
     ) {
         EpicResponse epic = epicService.createEpic(id, request, principal.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(epic);
+    }
+
+    // -------------------------------------------------------------------------
+    // Project Sprints
+    // -------------------------------------------------------------------------
+
+    @GetMapping("/{id}/sprints")
+    public ResponseEntity<List<SprintResponse>> getSprints(
+            @PathVariable UUID id,
+            Principal principal
+    ) {
+        List<SprintResponse> sprints = sprintService.getSprints(id, principal.getName());
+        return ResponseEntity.ok(sprints);
+    }
+
+    @PostMapping("/{id}/sprints")
+    public ResponseEntity<SprintResponse> createSprint(
+            @PathVariable UUID id,
+            @Valid @RequestBody SprintRequest request,
+            Principal principal
+    ) {
+        SprintResponse sprint = sprintService.createSprint(id, request, principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(sprint);
+    }
+
+    // -------------------------------------------------------------------------
+    // Project Milestones
+    // -------------------------------------------------------------------------
+
+    @GetMapping("/{id}/milestones")
+    public ResponseEntity<List<MilestoneResponse>> getMilestones(
+            @PathVariable UUID id,
+            Principal principal
+    ) {
+        List<MilestoneResponse> milestones = milestoneService.getMilestones(id, principal.getName());
+        return ResponseEntity.ok(milestones);
+    }
+
+    @PostMapping("/{id}/milestones")
+    public ResponseEntity<MilestoneResponse> createMilestone(
+            @PathVariable UUID id,
+            @Valid @RequestBody MilestoneRequest request,
+            Principal principal
+    ) {
+        MilestoneResponse milestone = milestoneService.createMilestone(id, request, principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(milestone);
+    }
+
+    // -------------------------------------------------------------------------
+    // Project Tasks
+    // -------------------------------------------------------------------------
+
+    @GetMapping("/{id}/tasks")
+    public ResponseEntity<List<TaskResponse>> getTasks(
+            @PathVariable UUID id,
+            @RequestParam(required = false) UUID epicId,
+            @RequestParam(required = false) UUID sprintId,
+            @RequestParam(required = false) UUID milestoneId,
+            Principal principal
+    ) {
+        List<TaskResponse> tasks = taskService.getTasks(id, epicId, sprintId, milestoneId, principal.getName());
+        return ResponseEntity.ok(tasks);
+    }
+
+    @PostMapping("/{id}/tasks")
+    public ResponseEntity<TaskResponse> createTask(
+            @PathVariable UUID id,
+            @Valid @RequestBody TaskRequest request,
+            Principal principal
+    ) {
+        TaskResponse task = taskService.createTask(id, request, principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(task);
     }
 }
