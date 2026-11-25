@@ -10,6 +10,7 @@ import PmConsole from './pages/PmConsole'
 import Unauthorized from './pages/Unauthorized'
 import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
+import ProjectDashboard from './pages/ProjectDashboard'
 
 function App() {
   return (
@@ -39,6 +40,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ProjectDetail />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <ProjectDashboard />
                   </ProtectedRoute>
                 }
               />
