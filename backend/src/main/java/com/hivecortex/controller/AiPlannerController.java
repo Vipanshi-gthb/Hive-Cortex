@@ -1,0 +1,31 @@
+package com.hivecortex.controller;
+
+import com.hivecortex.ai.AiPlannerService;
+import com.hivecortex.dto.PlanDraftResponse;
+import com.hivecortex.dto.PlanGenerationRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+
+@RestController
+@RequestMapping("/api/v1/ai")
+public class AiPlannerController {
+
+    private final AiPlannerService aiPlannerService;
+
+    public AiPlannerController(AiPlannerService aiPlannerService) {
+        this.aiPlannerService = aiPlannerService;
+    }
+
+    @PostMapping("/plan")
+    public ResponseEntity<PlanDraftResponse> generatePlan(
+            @Valid @RequestBody PlanGenerationRequest request,
+            Principal principal
+    ) {
+        PlanDraftResponse response = aiPlannerService.generatePlan(request, principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+}
