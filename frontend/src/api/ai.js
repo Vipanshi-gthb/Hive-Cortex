@@ -24,3 +24,8 @@ export const discardPlanDraft = async (draftId) => {
   const response = await client.post(`/api/v1/ai/plan-drafts/${draftId}/discard`)
   return response.data
 }
+
+export const getProjectRisks = async (projectId) => {
+  const response = await client.get(`/api/v1/projects/${projectId}/risks`)
+  return response.data
+}

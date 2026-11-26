@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { getProjectDashboard, getProjectWorkload } from '../api/dashboard'
+import { getProjectRisks } from '../api/ai'
 import HealthScoreWidget from '../components/charts/HealthScoreWidget'
 import TaskStatusChart from '../components/charts/TaskStatusChart'
 import WorkloadChart from '../components/charts/WorkloadChart'
+import RiskRadarWidget from '../components/RiskRadarWidget'
 import {
   ArrowLeft,
   Calendar,
@@ -21,6 +23,7 @@ export default function ProjectDashboard() {
 
   const [dashboardData, setDashboardData] = useState(null)
   const [workloadData, setWorkloadData] = useState(null)
+  const [riskData, setRiskData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -29,12 +32,14 @@ export default function ProjectDashboard() {
       try {
         setLoading(true)
         setError(null)
-        const [dash, wl] = await Promise.all([
+        const [dash, wl, risks] = await Promise.all([
           getProjectDashboard(projectId),
           getProjectWorkload(projectId),
+          getProjectRisks(projectId).catch(() => null),
         ])
         setDashboardData(dash)
         setWorkloadData(wl)
+        setRiskData(risks)
       } catch (err) {
         setError(err.message || 'Failed to load dashboard data.')
       } finally {
@@ -168,6 +173,11 @@ export default function ProjectDashboard() {
           <TaskStatusChart taskCountsByStatus={taskCountsByStatus} />
         </div>
       </div>
+
+      {/* AI Risk Detection & Grounded Insights Layer */}
+      {riskData && (
+        <RiskRadarWidget riskData={riskData} isLoading={loading} />
+      )}
 
       {/* Team Workload Section */}
       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
