@@ -31,6 +31,7 @@ public class AiPlannerService {
     private final TaskRepository taskRepository;
     private final MilestoneRepository milestoneRepository;
     private final DependencyRepository dependencyRepository;
+    private final ProjectBaselineRepository projectBaselineRepository;
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
 
@@ -44,6 +45,7 @@ public class AiPlannerService {
             TaskRepository taskRepository,
             MilestoneRepository milestoneRepository,
             DependencyRepository dependencyRepository,
+            ProjectBaselineRepository projectBaselineRepository,
             UserRepository userRepository
     ) {
         this.structuredOutputService = structuredOutputService;
@@ -55,6 +57,7 @@ public class AiPlannerService {
         this.taskRepository = taskRepository;
         this.milestoneRepository = milestoneRepository;
         this.dependencyRepository = dependencyRepository;
+        this.projectBaselineRepository = projectBaselineRepository;
         this.userRepository = userRepository;
         this.objectMapper = new ObjectMapper();
     }
@@ -292,6 +295,28 @@ public class AiPlannerService {
             log.warn("Failed to serialize updated plan into draft payload", e);
         }
         draftRepository.save(draft);
+
+        // 6. Capture initial Project Baseline Snapshot from approved plan (Phase 14 Scope Creep baseline)
+        double totalEstimateHours = 0.0;
+        if (planToPersist.getEpics() != null) {
+            for (GeneratedPlanStructure.GeneratedEpic e : planToPersist.getEpics()) {
+                if (e.getTasks() != null) {
+                    for (GeneratedPlanStructure.GeneratedTask t : e.getTasks()) {
+                        if (t.getEstimateHours() != null && t.getEstimateHours() > 0) {
+                            totalEstimateHours += t.getEstimateHours();
+                        }
+                    }
+                }
+            }
+        }
+        ProjectBaseline baseline = new ProjectBaseline(
+                project,
+                "Initial Approved Plan Baseline",
+                tasksCreated,
+                totalEstimateHours,
+                currentUser
+        );
+        projectBaselineRepository.save(baseline);
 
         log.info("Draft {} approved and committed into project {}. Entities created: epics={}, tasks={}, milestones={}, dependencies={}",
                 draft.getId(), project.getId(), epicsCreated, tasksCreated, milestonesCreated, dependenciesCreated);

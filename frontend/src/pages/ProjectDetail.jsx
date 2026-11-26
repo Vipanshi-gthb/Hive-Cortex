@@ -24,6 +24,7 @@ import { useAuth } from '../context/AuthContext'
 import TaskDetailPanel from '../components/TaskDetailPanel'
 import TaskFilterBar from '../components/TaskFilterBar'
 import KanbanBoard from '../components/KanbanBoard'
+import RootCauseModal from '../components/RootCauseModal'
 import {
   FolderKanban,
   CheckSquare,
@@ -39,7 +40,8 @@ import {
   ArrowLeft,
   Edit2,
   Kanban,
-  List
+  List,
+  ShieldAlert
 } from 'lucide-react'
 
 const TABS = [
@@ -58,6 +60,7 @@ export default function ProjectDetail() {
 
   const [project, setProject] = useState(null)
   const [activeTab, setActiveTab] = useState('tasks')
+  const [rootCauseMilestoneId, setRootCauseMilestoneId] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -858,6 +861,14 @@ export default function ProjectDetail() {
                       <Flag className="w-3.5 h-3.5 text-slate-500" />
                       Target: {milestone.targetDate || 'Unspecified'}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setRootCauseMilestoneId(milestone.id)}
+                      className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-950/40 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200 text-xs font-semibold hover:bg-indigo-900/40 transition-colors"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                      Investigate Root Cause
+                    </button>
                   </div>
                 </div>
               ))}
@@ -1269,6 +1280,12 @@ export default function ProjectDetail() {
           </div>
         </div>
       )}
+      {/* Root Cause Analysis Modal */}
+      <RootCauseModal
+        milestoneId={rootCauseMilestoneId}
+        isOpen={Boolean(rootCauseMilestoneId)}
+        onClose={() => setRootCauseMilestoneId(null)}
+      />
     </div>
   )
 }

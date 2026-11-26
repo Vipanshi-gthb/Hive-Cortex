@@ -29,3 +29,19 @@ export const getProjectRisks = async (projectId) => {
   const response = await client.get(`/api/v1/projects/${projectId}/risks`)
   return response.data
 }
+
+export const getMilestoneRootCause = async (milestoneId) => {
+  const response = await client.get(`/api/v1/milestones/${milestoneId}/root-cause`)
+  return response.data
+}
+
+export const getProjectScopeCreep = async (projectId) => {
+  const response = await client.get(`/api/v1/projects/${projectId}/scope-creep`)
+  return response.data
+}
+
+export const captureProjectBaseline = async (projectId, snapshotName = null) => {
+  const payload = snapshotName ? { snapshotName } : {}
+  const response = await client.post(`/api/v1/projects/${projectId}/baseline`, payload)
+  return response.data
+}

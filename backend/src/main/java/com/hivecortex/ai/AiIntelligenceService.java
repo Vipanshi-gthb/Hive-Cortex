@@ -29,6 +29,7 @@ public class AiIntelligenceService {
     private final TaskRepository taskRepository;
     private final MilestoneRepository milestoneRepository;
     private final DependencyRepository dependencyRepository;
+    private final ProjectBaselineRepository projectBaselineRepository;
     private final UserRepository userRepository;
     private final DashboardService dashboardService;
     private final WorkloadAnalysisService workloadAnalysisService;
@@ -42,6 +43,7 @@ public class AiIntelligenceService {
             TaskRepository taskRepository,
             MilestoneRepository milestoneRepository,
             DependencyRepository dependencyRepository,
+            ProjectBaselineRepository projectBaselineRepository,
             UserRepository userRepository,
             DashboardService dashboardService,
             WorkloadAnalysisService workloadAnalysisService,
@@ -53,6 +55,7 @@ public class AiIntelligenceService {
         this.taskRepository = taskRepository;
         this.milestoneRepository = milestoneRepository;
         this.dependencyRepository = dependencyRepository;
+        this.projectBaselineRepository = projectBaselineRepository;
         this.userRepository = userRepository;
         this.dashboardService = dashboardService;
         this.workloadAnalysisService = workloadAnalysisService;
@@ -270,31 +273,67 @@ public class AiIntelligenceService {
 
         result.put("DEPENDENCY", new DeterministicRiskCategoryData(depSeverity, dependencyPenalty, depEvidence, depExplanation, depRecommendation));
 
-        // 4. SCOPE RISK
-        // In Phase 13, baseline table arrives in Phase 14; we compute scope indicators from unassigned tasks,
-        // tasks without estimates, and total tasks relative to milestones.
+        // 4. SCOPE RISK (Incorporating Project Baseline Scope Creep)
         long unassignedTasks = allTasks.stream().filter(t -> t.getStatus() != TaskStatus.DONE && t.getAssignee() == null).count();
         long unestimatedTasks = allTasks.stream().filter(t -> t.getStatus() != TaskStatus.DONE && (t.getEstimateHours() == null || t.getEstimateHours() == 0)).count();
         long totalActiveTasks = allTasks.stream().filter(t -> t.getStatus() != TaskStatus.DONE).count();
-        double scopeScoreImpact = (unassignedTasks > 0 || unestimatedTasks > 0) ? 10.0 : 0.0;
-        String scopeSeverity = "LOW";
-        if (unassignedTasks > 5 || (totalActiveTasks > 0 && (double) unestimatedTasks / totalActiveTasks > 0.5)) {
-            scopeSeverity = "HIGH";
-        } else if (unassignedTasks > 0 || unestimatedTasks > 0) {
-            scopeSeverity = "MEDIUM";
-        }
+        int totalProjectTasks = allTasks.size();
 
+        Optional<ProjectBaseline> baselineOpt = projectBaselineRepository.findFirstByProjectIdOrderByCapturedAtAsc(project.getId());
         Map<String, Object> scopeEvidence = new LinkedHashMap<>();
         scopeEvidence.put("totalActiveTasksCount", totalActiveTasks);
         scopeEvidence.put("unassignedTasksCount", unassignedTasks);
         scopeEvidence.put("unestimatedTasksCount", unestimatedTasks);
 
-        String scopeExplanation = (unassignedTasks > 0 || unestimatedTasks > 0)
-                ? String.format("Found %d unassigned and %d unestimated active task(s) indicating potential scope ambiguity.", unassignedTasks, unestimatedTasks)
-                : "Project scope is well-defined with clear assignments and hour estimates.";
-        String scopeRecommendation = (unassignedTasks > 0 || unestimatedTasks > 0)
-                ? "Establish task estimation baselines and assign ownership to all active backlog items."
-                : "Scope remains controlled within baseline boundaries.";
+        String scopeSeverity = "LOW";
+        double scopeScoreImpact = 0.0;
+        String scopeExplanation;
+        String scopeRecommendation;
+
+        if (baselineOpt.isPresent()) {
+            ProjectBaseline baseline = baselineOpt.get();
+            int baselineCount = baseline.getBaselineTaskCount();
+            int addedTasks = Math.max(0, totalProjectTasks - baselineCount);
+            double growthPercent = baselineCount > 0 ? ((double) addedTasks / baselineCount) * 100.0 : 0.0;
+            growthPercent = Math.round(growthPercent * 10.0) / 10.0;
+
+            scopeEvidence.put("baselineTaskCount", baselineCount);
+            scopeEvidence.put("currentTotalTaskCount", totalProjectTasks);
+            scopeEvidence.put("scopeCreepAddedTasks", addedTasks);
+            scopeEvidence.put("scopeCreepGrowthPercent", growthPercent);
+
+            if (growthPercent >= 50.0) {
+                scopeSeverity = "HIGH";
+                scopeScoreImpact = 20.0;
+            } else if (growthPercent >= 20.0 || unassignedTasks > 5) {
+                scopeSeverity = "MEDIUM";
+                scopeScoreImpact = 10.0;
+            } else if (unassignedTasks > 0 || unestimatedTasks > 0) {
+                scopeScoreImpact = 5.0;
+            }
+
+            if (growthPercent >= 20.0) {
+                scopeExplanation = String.format("Scope creep detected: project expanded by %d task(s) (+%.1f%%) beyond approved baseline of %d tasks.",
+                        addedTasks, growthPercent, baselineCount);
+                scopeRecommendation = "Audit added scope and establish a formal change-request signoff or updated baseline.";
+            } else {
+                scopeExplanation = String.format("Scope remains stable relative to baseline (+%d tasks, +%.1f%% growth).", addedTasks, growthPercent);
+                scopeRecommendation = "Maintain backlog boundary controls.";
+            }
+        } else {
+            scopeEvidence.put("baselineStatus", "NOT_MEASURABLE");
+            if (unassignedTasks > 5 || (totalActiveTasks > 0 && (double) unestimatedTasks / totalActiveTasks > 0.5)) {
+                scopeSeverity = "HIGH";
+                scopeScoreImpact = 15.0;
+            } else if (unassignedTasks > 0 || unestimatedTasks > 0) {
+                scopeSeverity = "MEDIUM";
+                scopeScoreImpact = 10.0;
+            }
+            scopeExplanation = (unassignedTasks > 0 || unestimatedTasks > 0)
+                    ? String.format("No baseline captured. Found %d unassigned and %d unestimated active task(s) indicating potential scope ambiguity.", unassignedTasks, unestimatedTasks)
+                    : "No baseline captured, but task definitions and assignments appear structured.";
+            scopeRecommendation = "Capture an initial project baseline snapshot to enable automated scope creep tracking.";
+        }
 
         result.put("SCOPE", new DeterministicRiskCategoryData(scopeSeverity, scopeScoreImpact, scopeEvidence, scopeExplanation, scopeRecommendation));
 

@@ -64,6 +64,9 @@ class AiPlannerControllerTest {
     @Autowired
     private DependencyRepository dependencyRepository;
 
+    @Autowired
+    private ProjectBaselineRepository projectBaselineRepository;
+
     private User pmUser;
     private User devUser;
     private String pmToken;
@@ -74,6 +77,7 @@ class AiPlannerControllerTest {
     void setUp() {
         dependencyRepository.deleteAll();
         draftRepository.deleteAll();
+        projectBaselineRepository.deleteAll();
         taskRepository.deleteAll();
         milestoneRepository.deleteAll();
         epicRepository.deleteAll();
@@ -91,6 +95,7 @@ class AiPlannerControllerTest {
     void tearDown() {
         dependencyRepository.deleteAll();
         draftRepository.deleteAll();
+        projectBaselineRepository.deleteAll();
         taskRepository.deleteAll();
         milestoneRepository.deleteAll();
         epicRepository.deleteAll();
