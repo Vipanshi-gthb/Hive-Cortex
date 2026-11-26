@@ -220,7 +220,7 @@ class DependencyControllerTest {
     }
 
     @Test
-    @DisplayName("Dependency graph endpoint returns formatted nodes and edges")
+    @DisplayName("Dependency graph endpoint returns formatted nodes and edges with critical path")
     void getProjectDependencyGraphReturnsNodesAndEdges() throws Exception {
         dependencyRepository.save(new Dependency(taskA, taskB, DependencyType.BLOCKS));
 
@@ -232,6 +232,20 @@ class DependencyControllerTest {
                 .andExpect(jsonPath("$.edges", hasSize(1)))
                 .andExpect(jsonPath("$.edges[0].sourceTaskId", is(taskA.getId().toString())))
                 .andExpect(jsonPath("$.edges[0].targetTaskId", is(taskB.getId().toString())))
-                .andExpect(jsonPath("$.edges[0].type", is("BLOCKS")));
+                .andExpect(jsonPath("$.edges[0].type", is("BLOCKS")))
+                .andExpect(jsonPath("$.criticalPathTaskIds", hasSize(2)))
+                .andExpect(jsonPath("$.criticalPathEdgeIds", hasSize(1)));
+    }
+
+    @Test
+    @DisplayName("Dedicated critical path endpoint returns task and edge IDs and total duration")
+    void getProjectCriticalPathReturnsResult() throws Exception {
+        dependencyRepository.save(new Dependency(taskA, taskB, DependencyType.BLOCKS));
+
+        mockMvc.perform(get("/api/v1/projects/{id}/critical-path", project.getId())
+                        .header("Authorization", "Bearer " + devMemberToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pathTaskIds", hasSize(2)))
+                .andExpect(jsonPath("$.pathEdgeIds", hasSize(1)));
     }
 }

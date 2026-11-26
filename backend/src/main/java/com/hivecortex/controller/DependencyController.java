@@ -1,5 +1,6 @@
 package com.hivecortex.controller;
 
+import com.hivecortex.dto.CriticalPathResult;
 import com.hivecortex.dto.DependencyGraphResponse;
 import com.hivecortex.dto.DependencyRequest;
 import com.hivecortex.dto.DependencyResponse;
@@ -58,6 +59,15 @@ public class DependencyController {
             Principal principal
     ) {
         DependencyGraphResponse response = dependencyService.getProjectDependencyGraph(projectId, principal.getName());
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/projects/{id}/critical-path")
+    public ResponseEntity<CriticalPathResult> getProjectCriticalPath(
+            @PathVariable("id") UUID projectId,
+            Principal principal
+    ) {
+        CriticalPathResult response = dependencyService.getProjectCriticalPath(projectId, principal.getName());
         return ResponseEntity.ok(response);
     }
 }

@@ -17,6 +17,7 @@ public class GraphNodeDto {
     private Double estimateHours;
     private UUID epicId;
     private String epicTitle;
+    private boolean criticalPath;
 
     public GraphNodeDto() {
     }
@@ -112,5 +113,13 @@ public class GraphNodeDto {
 
     public void setEpicTitle(String epicTitle) {
         this.epicTitle = epicTitle;
+    }
+
+    public boolean isCriticalPath() {
+        return criticalPath;
+    }
+
+    public void setCriticalPath(boolean criticalPath) {
+        this.criticalPath = criticalPath;
     }
 }

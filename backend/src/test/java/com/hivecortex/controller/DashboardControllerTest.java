@@ -204,4 +204,29 @@ class DashboardControllerTest {
                         .header("Authorization", "Bearer " + devNonMemberToken))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("GET /api/v1/projects/{id}/workload returns accurate per-member workload and flags")
+    void getProjectWorkloadReturnsAccurateFlags() throws Exception {
+        User dev2 = userRepository.save(new User("dev2-dash@test.com", "hashed", "Dev 2", Role.DEVELOPER));
+        projectMemberRepository.save(new ProjectMember(project, dev2, "Developer"));
+
+        // Assign 5 active tasks (total hours = 35.0) to devMemberUser -> OVERLOADED
+        for (int i = 0; i < 5; i++) {
+            taskRepository.save(new Task(project, null, null, null, devMemberUser, "Dev1 Task " + i, "Desc",
+                    TaskStatus.IN_PROGRESS, TaskPriority.HIGH, 7.0, LocalDate.now().plusDays(3)));
+        }
+
+        // dev2 has 0 tasks -> UNDERUTILIZED
+        // pmUser has 0 tasks -> UNDERUTILIZED
+
+        mockMvc.perform(get("/api/v1/projects/{id}/workload", project.getId())
+                        .header("Authorization", "Bearer " + devMemberToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projectId", is(project.getId().toString())))
+                .andExpect(jsonPath("$.totalMembers", is(3)))
+                .andExpect(jsonPath("$.overloadedCount", is(1)))
+                .andExpect(jsonPath("$.underutilizedCount", is(2)))
+                .andExpect(jsonPath("$.members", hasSize(3)));
+    }
 }

@@ -15,6 +15,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional(readOnly = true)
 public class DependencyService {
 
     private static final Logger log = LoggerFactory.getLogger(DependencyService.class);
@@ -24,19 +25,22 @@ public class DependencyService {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
+    private final CriticalPathService criticalPathService;
 
     public DependencyService(
             DependencyRepository dependencyRepository,
             TaskRepository taskRepository,
             ProjectRepository projectRepository,
             ProjectMemberRepository projectMemberRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            CriticalPathService criticalPathService
     ) {
         this.dependencyRepository = dependencyRepository;
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
+        this.criticalPathService = criticalPathService;
     }
 
     @Transactional
@@ -182,7 +186,34 @@ public class DependencyService {
                 ))
                 .collect(Collectors.toList());
 
-        return new DependencyGraphResponse(projectId, nodes, edges);
+        // Calculate deterministic critical path
+        CriticalPathResult cpResult = criticalPathService.calculateCriticalPath(nodes, edges);
+        Set<UUID> cpNodeIds = new HashSet<>(cpResult.getPathTaskIds());
+        Set<UUID> cpEdgeIds = new HashSet<>(cpResult.getPathEdgeIds());
+
+        for (GraphNodeDto node : nodes) {
+            node.setCriticalPath(cpNodeIds.contains(node.getId()));
+        }
+        for (GraphEdgeDto edge : edges) {
+            edge.setCriticalPath(cpEdgeIds.contains(edge.getId()));
+        }
+
+        DependencyGraphResponse response = new DependencyGraphResponse(projectId, nodes, edges);
+        response.setCriticalPathTaskIds(cpResult.getPathTaskIds());
+        response.setCriticalPathEdgeIds(cpResult.getPathEdgeIds());
+        response.setCriticalPathDuration(cpResult.getTotalDuration());
+
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public CriticalPathResult getProjectCriticalPath(UUID projectId, String userEmail) {
+        DependencyGraphResponse graph = getProjectDependencyGraph(projectId, userEmail);
+        return new CriticalPathResult(
+                graph.getCriticalPathTaskIds(),
+                graph.getCriticalPathEdgeIds(),
+                graph.getCriticalPathDuration() != null ? graph.getCriticalPathDuration() : 0.0
+        );
     }
 
     private User getUserByEmail(String email) {

@@ -12,6 +12,7 @@ import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
 import ProjectDashboard from './pages/ProjectDashboard'
 import AiProjectBuilder from './pages/AiProjectBuilder'
+import DependencyGraph from './pages/DependencyGraph'
 
 function App() {
   return (
@@ -49,6 +50,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ProjectDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/graph"
+                element={
+                  <ProtectedRoute>
+                    <DependencyGraph />
                   </ProtectedRoute>
                 }
               />

@@ -9,6 +9,7 @@ public class GraphEdgeDto {
     private UUID sourceTaskId;
     private UUID targetTaskId;
     private DependencyType type;
+    private boolean criticalPath;
 
     public GraphEdgeDto() {
     }
@@ -50,5 +51,13 @@ public class GraphEdgeDto {
 
     public void setType(DependencyType type) {
         this.type = type;
+    }
+
+    public boolean isCriticalPath() {
+        return criticalPath;
+    }
+
+    public void setCriticalPath(boolean criticalPath) {
+        this.criticalPath = criticalPath;
     }
 }

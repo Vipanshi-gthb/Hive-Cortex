@@ -55,3 +55,29 @@ export async function deleteComment(commentId) {
     method: 'DELETE',
   })
 }
+
+// Dependencies
+export async function getProjectDependencyGraph(projectId) {
+  return request(`/api/v1/projects/${projectId}/dependency-graph`)
+}
+
+export async function getProjectCriticalPath(projectId) {
+  return request(`/api/v1/projects/${projectId}/critical-path`)
+}
+
+export async function getTaskDependencies(taskId) {
+  return request(`/api/v1/tasks/${taskId}/dependencies`)
+}
+
+export async function createTaskDependency(taskId, data) {
+  return request(`/api/v1/tasks/${taskId}/dependencies`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export async function deleteTaskDependency(taskId, dependencyId) {
+  return request(`/api/v1/tasks/${taskId}/dependencies/${dependencyId}`, {
+    method: 'DELETE',
+  })
+}
