@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { LogOut, LayoutDashboard, Terminal, FolderKanban } from 'lucide-react'
+import { LogOut, LayoutDashboard, Terminal, FolderKanban, Sparkles } from 'lucide-react'
 
 const ROLE_STYLES = {
   PROJECT_MANAGER: {
@@ -100,19 +100,34 @@ export default function Navbar() {
 
               {/* Role-gated Navigation: visible ONLY to PROJECT_MANAGER */}
               {isAuthenticated && role === 'PROJECT_MANAGER' && (
-                <NavLink
-                  to="/pm-console"
-                  className={({ isActive }) =>
-                    `px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      isActive
-                        ? 'text-purple-300 bg-purple-950/40 border border-purple-500/30'
-                        : 'text-purple-400/80 hover:text-purple-300 hover:bg-purple-950/20'
-                    }`
-                  }
-                >
-                  <Terminal className="w-4 h-4" />
-                  PM Console
-                </NavLink>
+                <>
+                  <NavLink
+                    to="/ai-builder"
+                    className={({ isActive }) =>
+                      `px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
+                        isActive
+                          ? 'text-indigo-300 bg-indigo-950/40 border border-indigo-500/30'
+                          : 'text-indigo-400/80 hover:text-indigo-300 hover:bg-indigo-950/20'
+                      }`
+                    }
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    AI Builder
+                  </NavLink>
+                  <NavLink
+                    to="/pm-console"
+                    className={({ isActive }) =>
+                      `px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
+                        isActive
+                          ? 'text-purple-300 bg-purple-950/40 border border-purple-500/30'
+                          : 'text-purple-400/80 hover:text-purple-300 hover:bg-purple-950/20'
+                      }`
+                    }
+                  >
+                    <Terminal className="w-4 h-4" />
+                    PM Console
+                  </NavLink>
+                </>
               )}
             </div>
           </div>

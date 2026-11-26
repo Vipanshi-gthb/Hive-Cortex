@@ -2,6 +2,7 @@ package com.hivecortex.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hivecortex.config.JwtService;
+import com.hivecortex.dto.GeneratedPlanStructure;
 import com.hivecortex.dto.PlanGenerationRequest;
 import com.hivecortex.entity.*;
 import com.hivecortex.repository.*;
@@ -14,6 +15,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -54,6 +58,12 @@ class AiPlannerControllerTest {
     @Autowired
     private AiGenerationDraftRepository draftRepository;
 
+    @Autowired
+    private MilestoneRepository milestoneRepository;
+
+    @Autowired
+    private DependencyRepository dependencyRepository;
+
     private User pmUser;
     private User devUser;
     private String pmToken;
@@ -62,8 +72,10 @@ class AiPlannerControllerTest {
 
     @BeforeEach
     void setUp() {
+        dependencyRepository.deleteAll();
         draftRepository.deleteAll();
         taskRepository.deleteAll();
+        milestoneRepository.deleteAll();
         epicRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -77,8 +89,10 @@ class AiPlannerControllerTest {
 
     @org.junit.jupiter.api.AfterEach
     void tearDown() {
+        dependencyRepository.deleteAll();
         draftRepository.deleteAll();
         taskRepository.deleteAll();
+        milestoneRepository.deleteAll();
         epicRepository.deleteAll();
         projectRepository.deleteAll();
         userRepository.deleteAll();
@@ -157,5 +171,106 @@ class AiPlannerControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Approve draft persists edited plan entities transactionally and marks draft APPROVED")
+    void approveDraftPersistsEditedPlanTransactionally() throws Exception {
+        // 1. Generate staged draft
+        PlanGenerationRequest genReq = new PlanGenerationRequest("Build modern microservices billing engine");
+        String genJson = mockMvc.perform(post("/api/v1/ai/plan")
+                        .header("Authorization", "Bearer " + pmToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(genReq)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        com.fasterxml.jackson.databind.JsonNode rootNode = objectMapper.readTree(genJson);
+        UUID draftId = UUID.fromString(rootNode.get("draftId").asText());
+        GeneratedPlanStructure plan = objectMapper.treeToValue(rootNode.get("plan"), GeneratedPlanStructure.class);
+
+        // 2. Edit the plan: Rename first epic, rename task, and remove dependencies
+        plan.setProjectName("Custom Edited Billing Engine");
+        plan.getEpics().get(0).setTitle("Edited Epic 1: Foundations");
+        plan.getEpics().get(0).getTasks().get(0).setTitle("Edited Task: Custom Schema Setup");
+        // Remove suggested dependencies
+        plan.setDependencies(new java.util.ArrayList<>());
+
+        com.hivecortex.dto.PlanApprovalRequest approvalRequest = new com.hivecortex.dto.PlanApprovalRequest(plan);
+
+        // 3. Approve draft with edited plan
+        mockMvc.perform(post("/api/v1/ai/plan-drafts/" + draftId + "/approve")
+                        .header("Authorization", "Bearer " + pmToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(approvalRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("APPROVED")))
+                .andExpect(jsonPath("$.projectId").isNotEmpty())
+                .andExpect(jsonPath("$.epicsCreated", greaterThan(0)))
+                .andExpect(jsonPath("$.tasksCreated", greaterThan(0)))
+                .andExpect(jsonPath("$.dependenciesCreated", is(0)));
+
+        // 4. Verify entities are now in real live tables with EDITED titles
+        Project project = projectRepository.findAll().get(0);
+        assertThat(project.getName()).isEqualTo("Custom Edited Billing Engine");
+
+        List<Epic> epics = epicRepository.findAll();
+        assertThat(epics).anyMatch(e -> e.getTitle().equals("Edited Epic 1: Foundations"));
+
+        List<Task> tasks = taskRepository.findAll();
+        assertThat(tasks).anyMatch(t -> t.getTitle().equals("Edited Task: Custom Schema Setup"));
+
+        // Confirm 0 dependencies persisted since user removed them during review
+        assertThat(dependencyRepository.count()).isEqualTo(0);
+
+        // Confirm draft status is APPROVED
+        AiGenerationDraft updatedDraft = draftRepository.findById(draftId).orElseThrow();
+        assertThat(updatedDraft.getStatus()).isEqualTo(DraftStatus.APPROVED);
+
+        // 5. Approving again returns 409 Conflict
+        mockMvc.perform(post("/api/v1/ai/plan-drafts/" + draftId + "/approve")
+                        .header("Authorization", "Bearer " + pmToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(approvalRequest)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("Discard draft marks status DISCARDED and leaves live domain tables completely untouched")
+    void discardDraftLeavesLiveTablesUntouched() throws Exception {
+        // 1. Generate staged draft
+        PlanGenerationRequest genReq = new PlanGenerationRequest("Some temporary exploration project");
+        String genJson = mockMvc.perform(post("/api/v1/ai/plan")
+                        .header("Authorization", "Bearer " + pmToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(genReq)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        com.fasterxml.jackson.databind.JsonNode rootNode = objectMapper.readTree(genJson);
+        UUID draftId = UUID.fromString(rootNode.get("draftId").asText());
+
+        long projectCountBefore = projectRepository.count();
+        long epicCountBefore = epicRepository.count();
+        long taskCountBefore = taskRepository.count();
+
+        // 2. Discard draft
+        mockMvc.perform(post("/api/v1/ai/plan-drafts/" + draftId + "/discard")
+                        .header("Authorization", "Bearer " + pmToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("DISCARDED")));
+
+        // 3. Confirm live domain tables are 100% untouched
+        assertThat(projectRepository.count()).isEqualTo(projectCountBefore);
+        assertThat(epicRepository.count()).isEqualTo(epicCountBefore);
+        assertThat(taskRepository.count()).isEqualTo(taskCountBefore);
+
+        AiGenerationDraft updatedDraft = draftRepository.findById(draftId).orElseThrow();
+        assertThat(updatedDraft.getStatus()).isEqualTo(DraftStatus.DISCARDED);
+
+        // 4. Discarding again returns 409 Conflict
+        mockMvc.perform(post("/api/v1/ai/plan-drafts/" + draftId + "/discard")
+                        .header("Authorization", "Bearer " + pmToken))
+                .andExpect(status().isConflict());
     }
 }

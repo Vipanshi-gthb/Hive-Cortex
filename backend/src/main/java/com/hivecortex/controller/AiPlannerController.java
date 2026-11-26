@@ -1,6 +1,8 @@
 package com.hivecortex.controller;
 
 import com.hivecortex.ai.AiPlannerService;
+import com.hivecortex.dto.PlanApprovalRequest;
+import com.hivecortex.dto.PlanApprovalResponse;
 import com.hivecortex.dto.PlanDraftResponse;
 import com.hivecortex.dto.PlanGenerationRequest;
 import jakarta.validation.Valid;
@@ -9,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/ai")
@@ -28,4 +31,33 @@ public class AiPlannerController {
         PlanDraftResponse response = aiPlannerService.generatePlan(request, principal.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+
+    @GetMapping("/plan-drafts/{id}")
+    public ResponseEntity<PlanDraftResponse> getDraft(
+            @PathVariable("id") UUID id,
+            Principal principal
+    ) {
+        PlanDraftResponse response = aiPlannerService.getDraft(id, principal.getName());
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/plan-drafts/{id}/approve")
+    public ResponseEntity<PlanApprovalResponse> approveDraft(
+            @PathVariable("id") UUID id,
+            @RequestBody(required = false) PlanApprovalRequest request,
+            Principal principal
+    ) {
+        PlanApprovalResponse response = aiPlannerService.approveDraft(id, request, principal.getName());
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/plan-drafts/{id}/discard")
+    public ResponseEntity<PlanDraftResponse> discardDraft(
+            @PathVariable("id") UUID id,
+            Principal principal
+    ) {
+        PlanDraftResponse response = aiPlannerService.discardDraft(id, principal.getName());
+        return ResponseEntity.ok(response);
+    }
 }
+

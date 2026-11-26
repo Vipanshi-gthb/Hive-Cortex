@@ -11,6 +11,7 @@ import Unauthorized from './pages/Unauthorized'
 import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
 import ProjectDashboard from './pages/ProjectDashboard'
+import AiProjectBuilder from './pages/AiProjectBuilder'
 
 function App() {
   return (
@@ -61,6 +62,14 @@ function App() {
               />
 
               {/* Role-Restricted Protected Route (PROJECT_MANAGER only) */}
+              <Route
+                path="/ai-builder"
+                element={
+                  <ProtectedRoute allowedRoles={['PROJECT_MANAGER']}>
+                    <AiProjectBuilder />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/pm-console"
                 element={
