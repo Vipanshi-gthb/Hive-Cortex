@@ -59,9 +59,10 @@ export function clearStoredAuth() {
 export async function request(path, options = {}) {
   const url = `${BASE_URL}${path}`
   const token = getStoredToken()
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
 
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     Accept: 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,

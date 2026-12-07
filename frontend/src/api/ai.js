@@ -1,47 +1,50 @@
-import client from './client'
+import { request } from './client'
 
 export const generatePlan = async (ideaText, projectId = null) => {
   const payload = { ideaText }
   if (projectId) {
     payload.projectId = projectId
   }
-  const response = await client.post('/api/v1/ai/plan', payload)
-  return response.data
+  return request('/api/v1/ai/plan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }
 
 export const getPlanDraft = async (draftId) => {
-  const response = await client.get(`/api/v1/ai/plan-drafts/${draftId}`)
-  return response.data
+  return request(`/api/v1/ai/plan-drafts/${draftId}`)
 }
 
 export const approvePlanDraft = async (draftId, editedPlan = null) => {
   const payload = editedPlan ? { editedPlan } : {}
-  const response = await client.post(`/api/v1/ai/plan-drafts/${draftId}/approve`, payload)
-  return response.data
+  return request(`/api/v1/ai/plan-drafts/${draftId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }
 
 export const discardPlanDraft = async (draftId) => {
-  const response = await client.post(`/api/v1/ai/plan-drafts/${draftId}/discard`)
-  return response.data
+  return request(`/api/v1/ai/plan-drafts/${draftId}/discard`, {
+    method: 'POST',
+  })
 }
 
 export const getProjectRisks = async (projectId) => {
-  const response = await client.get(`/api/v1/projects/${projectId}/risks`)
-  return response.data
+  return request(`/api/v1/projects/${projectId}/risks`)
 }
 
 export const getMilestoneRootCause = async (milestoneId) => {
-  const response = await client.get(`/api/v1/milestones/${milestoneId}/root-cause`)
-  return response.data
+  return request(`/api/v1/milestones/${milestoneId}/root-cause`)
 }
 
 export const getProjectScopeCreep = async (projectId) => {
-  const response = await client.get(`/api/v1/projects/${projectId}/scope-creep`)
-  return response.data
+  return request(`/api/v1/projects/${projectId}/scope-creep`)
 }
 
 export const captureProjectBaseline = async (projectId, snapshotName = null) => {
   const payload = snapshotName ? { snapshotName } : {}
-  const response = await client.post(`/api/v1/projects/${projectId}/baseline`, payload)
-  return response.data
+  return request(`/api/v1/projects/${projectId}/baseline`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }
