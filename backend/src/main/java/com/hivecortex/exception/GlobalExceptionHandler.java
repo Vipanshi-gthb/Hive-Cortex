@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -119,6 +121,27 @@ public class GlobalExceptionHandler {
                 "BAD_REQUEST",
                 String.format("Parameter '%s' must be of type %s.", ex.getName(), expected)
         ).toResponse(HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        log.debug("Invalid argument: {}", ex.getMessage());
+        return ErrorResponse.of("BAD_REQUEST", ex.getMessage())
+                .toResponse(HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+        log.debug("Upload size exceeded: {}", ex.getMessage());
+        return ErrorResponse.of("FILE_TOO_LARGE", "Uploaded file exceeds the maximum allowed size limit.")
+                .toResponse(HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ErrorResponse> handleMissingRequestPart(MissingServletRequestPartException ex) {
+        log.debug("Missing multipart part: {}", ex.getMessage());
+        return ErrorResponse.of("BAD_REQUEST", "Required file part '" + ex.getRequestPartName() + "' is missing.")
+                .toResponse(HttpStatus.BAD_REQUEST);
     }
 
     // -------------------------------------------------------------------------

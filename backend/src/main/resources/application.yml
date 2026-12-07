@@ -56,6 +56,20 @@ spring:
     enabled: true
     baseline-on-migrate: true
 
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+
+# ------------------------------------------------------------------------------
+# Document Storage — local filesystem for development; swap for cloud object
+# storage (S3/GCS) in production via DocumentStorage abstraction.
+# ------------------------------------------------------------------------------
+storage:
+  documents:
+    dir: ${DOCUMENT_STORAGE_DIR:./uploads/documents}
+    max-size-bytes: ${DOCUMENT_MAX_SIZE_BYTES:10485760}
+
 # ------------------------------------------------------------------------------
 # CORS — scoped to the known frontend origin. Never use * in production.
 # Override via CORS_ALLOWED_ORIGIN environment variable.
