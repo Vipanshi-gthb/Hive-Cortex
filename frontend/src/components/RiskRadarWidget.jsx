@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   ShieldAlert,
   AlertTriangle,
@@ -8,7 +9,8 @@ import {
   ChevronRight,
   Sparkles,
   Zap,
-  Info
+  Info,
+  ExternalLink
 } from 'lucide-react'
 
 const SEVERITY_CONFIG = {
@@ -38,7 +40,7 @@ const SEVERITY_CONFIG = {
   }
 }
 
-export default function RiskRadarWidget({ riskData, isLoading }) {
+export default function RiskRadarWidget({ riskData, isLoading, projectId }) {
   const [expandedCategory, setExpandedCategory] = useState(null)
 
   if (isLoading) {
@@ -89,6 +91,15 @@ export default function RiskRadarWidget({ riskData, isLoading }) {
             </p>
           </div>
         </div>
+
+        {projectId && (
+          <Link
+            to={`/projects/${projectId}/risk-radar`}
+            className="px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+          >
+            Interactive Radar Chart <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        )}
       </div>
 
       {/* Overall AI Summary */}
