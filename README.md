@@ -2,7 +2,7 @@
 
 An AI-augmented project management platform that goes beyond task tracking — it *understands* project data well enough to explain project health, surface risks with evidence, answer questions grounded in project documents, simulate what-if schedule impacts, and turn meeting notes into reviewable project updates.
 
-> **Status:** Solo full-stack + applied-AI project. Core PM workflows, all AI intelligence pipelines, RAG, what-if simulation, retrospectives, security hardening, and production configuration (Phases 1–26) are implemented and verified. See [Implemented vs Planned](#implemented-vs-planned) below for details.
+> **Status:** Solo full-stack + applied-AI project. Core PM workflows, all AI intelligence pipelines, RAG, what-if simulation, retrospectives, security hardening, and production configuration are implemented and verified. See [Implemented vs Planned](#implemented-vs-planned) below for details.
 
 ---
 
@@ -239,7 +239,7 @@ Hive-Cortex/
 
 ## Implemented vs Planned
 
-- **Implemented (Phases 1–26):**
+- **Implemented:**
   - Core PM entities, Kanban board, filtering/search, comments, RBAC (`PROJECT_MANAGER`, `DEVELOPER`, `STAKEHOLDER`), JWT security
   - Dependency modeling, cycle detection, interactive React Flow dependency graph, and Critical Path calculation
   - Deterministic Health Score, Workload Analysis, Scope Creep Detection, Root-Cause Investigation, and Risk Radar UI
@@ -266,4 +266,8 @@ Through this project: full-stack architecture with a clean separation of fronten
 
 ## Author
 
-_Author section placeholder — name, links, contact._
+**Vipanshi**  
+Computer Science Engineering Student | AI/ML Enthusiast | Developer
+- **GitHub:** [Vipanshi-gthb](https://github.com/Vipanshi-gthb)
+- **LinkedIn:** [Vipanshi Chaturvedi](https://www.linkedin.com/in/vipanshi-chaturvedi-b068593b9/)
+- **Email:** [vipanshi24@gmail.com](mailto:vipanshi24@gmail.com)com/in/vipanshi-chaturvedi-b068593b9/
