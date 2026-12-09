@@ -1,8 +1,8 @@
-# Project Intelligence Platform
+# Hive-Cortex (Project Intelligence Platform)
 
-An AI-augmented project management platform that goes beyond task tracking — it aims to *understand* project data well enough to explain project health, surface risks with evidence, answer questions grounded in project documents, and turn meeting notes into reviewable project updates.
+An AI-augmented project management platform that goes beyond task tracking — it *understands* project data well enough to explain project health, surface risks with evidence, answer questions grounded in project documents, simulate what-if schedule impacts, and turn meeting notes into reviewable project updates.
 
-> **Status:** Personal learning project, built solo as a full-stack + applied-AI exercise. See [Implemented vs Planned](#implemented-vs-planned) below for an honest breakdown of what's actually working versus what's designed but not yet built.
+> **Status:** Solo full-stack + applied-AI project. Core PM workflows, all AI intelligence pipelines, RAG, what-if simulation, retrospectives, security hardening, and production configuration (Phases 1–26) are implemented and verified. See [Implemented vs Planned](#implemented-vs-planned) below for details.
 
 ---
 
@@ -13,7 +13,6 @@ An AI-augmented project management platform that goes beyond task tracking — i
 - [Motivation](#motivation)
 - [Key Features](#key-features)
 - [AI Capabilities](#ai-capabilities)
-- [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
 - [Major Workflows](#major-workflows)
@@ -56,16 +55,17 @@ Built as a personal, non-coursework project to learn how a real full-stack appli
 
 ## Key Features
 
-- Project / epic / task / sprint / milestone management with a Kanban workflow
-- Task dependency modeling with circular-dependency prevention
-- Role-based access control (Project Manager, Developer, Stakeholder)
-- Interactive dependency graph visualization
-- Risk radar across schedule, workload, dependency, scope, and completion risk
-- AI-assisted project planning from a natural-language idea
-- AI-explained project health scoring and root-cause analysis
-- Document-grounded project knowledge assistant (RAG)
-- Meeting-notes-to-project-update extraction with human approval
-- Sprint/project retrospective report generation
+- Project / epic / task / sprint / milestone management with a Kanban workflow, filtering, search, and task comments
+- Task dependency modeling (`BLOCKS` / `RELATES_TO`) with circular-dependency prevention
+- Interactive dependency graph visualization (`@xyflow/react`) and **Critical Path** calculation
+- Role-based access control (`PROJECT_MANAGER`, `DEVELOPER`, `STAKEHOLDER`) with JWT authentication
+- Deterministic **Health Score**, **Workload Analysis**, **Scope Creep Detection**, **Root-Cause Investigation**, and **Risk Radar** visualization
+- **AI Project Builder** from plain-language ideas with human review and approval before persistence
+- **Project Brain (RAG)**: PDF/TXT/MD upload, text extraction, chunking, `pgvector` HNSW embeddings, and source-cited Q&A
+- **Meeting Analysis**: transcript extraction into structured proposed task/dependency changes with per-change `REQUIRES_NEW` approval/discard workflow
+- **What-If Simulation**: deterministic dependency-graph delay/unavailability propagation with critical-path deltas and AI narration
+- **Retrospective Reports**: aggregated sprint/project metrics with persisted AI-generated retrospective summaries
+- Standardized loading, empty, and error states, responsive mobile navbar, and keyboard focus accessibility
 
 ## AI Capabilities
 
@@ -78,14 +78,6 @@ Built as a personal, non-coursework project to learn how a real full-stack appli
 | Meeting Analysis | Transcript → proposed changes | AI extracts structured changes; backend applies only after approval |
 | What-If Simulation | Impact of hypothetical changes | Backend propagates the impact through the dependency graph; AI narrates the result |
 | Retrospective | End-of-sprint report | Backend aggregates real data; AI drafts the written report from that evidence |
-
-## Screenshots
-
-> _Screenshots will be added here as the UI is completed._
-- `![Dashboard](docs/screenshots/dashboard.png)`
-- `![Dependency Graph](docs/screenshots/dependency-graph.png)`
-- `![Risk Radar](docs/screenshots/risk-radar.png)`
-- `![Project Brain Chat](docs/screenshots/project-brain.png)`
 
 ## Architecture
 
@@ -101,12 +93,12 @@ React + Tailwind  →  REST API  →  Spring Boot (Auth / Core PM / Intelligence
 
 ## Tech Stack
 
-**Frontend:** React, Tailwind CSS, React Router, Recharts, React Flow, Lucide React
-**Backend:** Java, Spring Boot, Spring Security, JWT, Spring Data JPA, Hibernate
-**Database:** PostgreSQL, pgvector
-**AI:** Google Gemini API (generation + embeddings), custom RAG pipeline
-**Tooling:** Git/GitHub, Postman
-**Deployment:** Vercel (frontend), Render/Railway (backend), hosted PostgreSQL
+**Frontend:** React, Vite, Tailwind CSS, React Router, Recharts, React Flow (`@xyflow/react`), Lucide React
+**Backend:** Java 21+, Spring Boot 4.1, Spring Security, JWT (`jjwt`), Spring Data JPA, Hibernate, Flyway (`V1`–`V11`), Apache PDFBox 3
+**Database:** PostgreSQL 16 + `pgvector` (HNSW cosine index)
+**AI:** Google Gemini API (`gemini-embedding-001` 768-dim embeddings + structured JSON generation), custom RAG pipeline
+**Tooling:** Git/GitHub, Docker (`pgvector/pgvector:pg16`), Maven Wrapper
+**Deployment Target:** Vercel (frontend), Render/Railway (backend, `prod` Spring profile), hosted PostgreSQL with `pgvector`
 
 ## Major Workflows
 
@@ -136,50 +128,55 @@ The Project Brain feature uses Retrieval-Augmented Generation: uploaded document
 
 ### Prerequisites
 - Node.js (LTS)
-- Java 17+ and Maven
-- PostgreSQL with the `pgvector` extension available
+- Java 21+ and Maven (or the included `./backend/mvnw` wrapper)
+- PostgreSQL with the `pgvector` extension (or Docker: `pgvector/pgvector:pg16`)
 - A Gemini API key
 
 ### Clone
 
-```
-git clone <repo-url>
-cd project-intelligence-platform
+```bash
+git clone https://github.com/Vipanshi-gthb/Hive-Cortex.git
+cd Hive-Cortex
 ```
 
 ## Environment Variables
 
-Backend (`backend/.env` or equivalent Spring config):
+Copy [`.env.example`](./.env.example) to `.env` in the repository root (already gitignored):
 
-```
-DATABASE_URL=jdbc:postgresql://localhost:5432/project_intelligence
-DATABASE_USERNAME=your_db_user
+```env
+DATABASE_URL=jdbc:postgresql://localhost:5432/hivecortex
+DATABASE_USERNAME=your_db_username
 DATABASE_PASSWORD=your_db_password
-JWT_SECRET=your_jwt_secret
-JWT_EXPIRATION_MS=3600000
-GEMINI_API_KEY=your_gemini_api_key
+JWT_SECRET=replace_with_a_strong_random_secret_at_least_32_characters_long
+JWT_EXPIRATION_MS=86400000
 CORS_ALLOWED_ORIGIN=http://localhost:5173
+GEMINI_API_KEY=your_gemini_api_key_here
+PORT=8080
+DOCUMENT_STORAGE_DIR=./uploads/documents
+DOCUMENT_MAX_SIZE_BYTES=10485760
 ```
 
-Frontend (`frontend/.env`):
+Frontend (`frontend/.env`, or `frontend/.env.production.example` for production):
 
-```
-VITE_API_BASE_URL=http://localhost:8080/api/v1
+```env
+VITE_API_BASE_URL=http://localhost:8080
 ```
 
-> Never commit `.env` files. A `.env.example` with placeholder values is provided instead.
+> Never commit `.env` or `.env.production` files.
 
 ## Backend Setup
 
-```
+```bash
 cd backend
-./mvnw clean install
-./mvnw spring-boot:run
+./mvnw test
+./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="-Duser.timezone=Asia/Kolkata"
 ```
+
+*(Note: PostgreSQL 16 rejects legacy `Asia/Calcutta` timezone names, so passing `-Duser.timezone=Asia/Kolkata` or `UTC` ensures a clean JDBC handshake on Windows.)*
 
 ## Frontend Setup
 
-```
+```bash
 cd frontend
 npm install
 npm run dev
@@ -187,55 +184,74 @@ npm run dev
 
 ## Database Setup
 
-1. Create the database: `createdb project_intelligence`
-2. Enable pgvector: `CREATE EXTENSION IF NOT EXISTS vector;`
-3. Run migrations (Flyway/Liquibase, run automatically on backend startup, or manually per the migration tool's CLI).
+1. Start PostgreSQL with `pgvector` (e.g., via Docker):
+   ```bash
+   docker run -d --name hivecortex-db -e POSTGRES_DB=hivecortex -e POSTGRES_USER=<db_user> -e POSTGRES_PASSWORD=<db_password> -p 5432:5432 pgvector/pgvector:pg16
+   ```
+2. Flyway runs migrations `V1` through `V11` automatically on backend startup (including `CREATE EXTENSION IF NOT EXISTS vector;` and the `vector(768)` HNSW index in `V9`).
 
 ## Running Locally
 
-1. Start PostgreSQL.
-2. Start the backend (`./mvnw spring-boot:run`) — default port `8080`.
-3. Start the frontend (`npm run dev`) — default port `5173`.
-4. Visit `http://localhost:5173`, register an account, and start creating a project.
+1. Start PostgreSQL (`hivecortex-db` on port `5432`).
+2. Load `.env` and start the backend on port `8080`.
+3. Start the frontend (`npm run dev`) on port `5173`.
+4. Visit `http://localhost:5173`, register an account, and create a project.
 
 ## API Overview
 
-All endpoints are under `/api/v1`. Representative groups: `/auth`, `/projects`, `/projects/{id}/epics|tasks|sprints|milestones`, `/tasks/{id}/dependencies`, `/projects/{id}/dashboard|health-score|risks|workload`, `/projects/{id}/ai/plan`, `/projects/{id}/documents`, `/projects/{id}/brain/query`, `/projects/{id}/meetings`, `/projects/{id}/simulate`, `/projects/{id}/retrospective`. Full request/response contracts are documented via Postman collection (see `/docs/postman`).
+All endpoints are under `/api/v1`:
+- **Auth & Health:** `/api/v1/health`, `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/me`
+- **Core PM:** `/api/v1/projects`, `/api/v1/projects/{id}/members`, `/api/v1/projects/{id}/epics|sprints|milestones|tasks`, `/api/v1/tasks/{id}/comments`, `/api/v1/tasks/{id}/dependencies`, `/api/v1/projects/{id}/dependency-graph`
+- **Intelligence:** `/api/v1/projects/{id}/dashboard|health-score|workload|risks|root-cause|scope-creep`
+- **AI Pipelines:** `/api/v1/projects/{id}/ai/plan`, `/api/v1/projects/{id}/documents`, `/api/v1/projects/{id}/brain/query`, `/api/v1/projects/{id}/meetings`, `/api/v1/projects/{id}/simulate`, `/api/v1/projects/{id}/retrospective`
 
 ## Testing
 
-- Backend: `./mvnw test` (unit + integration tests)
-- Manual test scripts for each feature phase are documented alongside the implementation roadmap.
+- **Backend:** `./mvnw test` — **109** unit & integration tests (covering auth/RBAC matrix, cycle detection, critical path, health score, workload, PDF/text chunking, RAG citations, meeting `REQUIRES_NEW` change application, what-if simulation, retrospectives, and multi-role E2E journey).
+- **Frontend:** `npm run lint` (`oxlint`) and `npm run build` (`vite build`).
 
 ## Deployment
 
-- **Frontend:** deployed to Vercel, pointed at the production API base URL.
-- **Backend:** deployed to Render/Railway with production environment variables configured.
-- **Database:** hosted PostgreSQL with `pgvector` enabled.
+Production configuration is ready via [`backend/src/main/resources/application-prod.yml`](./backend/src/main/resources/application-prod.yml) and [`frontend/.env.production.example`](./frontend/.env.production.example):
+- **Frontend:** Vercel (`VITE_API_BASE_URL` pointing to the deployed backend).
+- **Backend:** Render/Railway with `SPRING_PROFILES_ACTIVE=prod` and environment variables (`DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGIN`, `GEMINI_API_KEY`).
+- **Database:** Hosted PostgreSQL with `pgvector` enabled.
 
-See `ARCHITECTURE.md` §12 for the full deployment architecture.
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md) §12 for the full deployment architecture.
 
 ## Project Structure
 
 ```
-project-intelligence-platform/
+Hive-Cortex/
 ├── backend/
-│   └── src/main/java/.../{controller,service,repository,entity,dto,ai,config,exception}
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/hivecortex/{ai,config,controller,dto,entity,exception,repository,service}
+│       └── main/resources/{application.yml,application-prod.yml,db/migration/V1..V11}
 ├── frontend/
-│   └── src/{pages,components,hooks,api,context}
-├── docs/
-│   ├── screenshots/
-│   └── postman/
-├── ROADMAP.md
+│   ├── .env.production.example
+│   └── src/{api,components,context,pages}
+├── .env.example
 ├── ARCHITECTURE.md
+├── ROADMAP.md
 └── README.md
 ```
 
 ## Implemented vs Planned
 
-- **Implemented:** _(update as phases complete — this section should always reflect actual current state, not the target design)_
-- **Planned (designed, not yet built):** see `ROADMAP.md` for the full phase-by-phase plan.
-- **Future / stretch:** What-If Simulation, historical metric trend tracking, retrospective export, advanced deadline-prediction modeling.
+- **Implemented (Phases 1–26):**
+  - Core PM entities, Kanban board, filtering/search, comments, RBAC (`PROJECT_MANAGER`, `DEVELOPER`, `STAKEHOLDER`), JWT security
+  - Dependency modeling, cycle detection, interactive React Flow dependency graph, and Critical Path calculation
+  - Deterministic Health Score, Workload Analysis, Scope Creep Detection, Root-Cause Investigation, and Risk Radar UI
+  - AI Project Builder (plain-language idea → reviewable/editable draft → approval)
+  - Project Brain RAG (PDFBox + UTF-8 extraction, boundary-aware chunking, `gemini-embedding-001` 768-dim `pgvector` HNSW search, cited Q&A)
+  - Meeting Transcript Analysis & Change Review (`REQUIRES_NEW` per-change isolation)
+  - What-If Simulation (deterministic graph propagation + AI narration)
+  - Retrospective Reports (aggregated sprint/project metrics + persisted history)
+  - Responsive/accessible UI pass, 109-test backend suite, security hardening, and `prod` Spring profile
+- **Planned (Remaining):**
+  - Production cloud deployment (Vercel + Render/Railway + hosted PostgreSQL)
+  - Demo data, screenshots, and walkthrough polish
 
 ## Limitations
 
