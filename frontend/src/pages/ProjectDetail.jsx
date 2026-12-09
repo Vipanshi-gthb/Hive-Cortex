@@ -25,6 +25,8 @@ import TaskDetailPanel from '../components/TaskDetailPanel'
 import TaskFilterBar from '../components/TaskFilterBar'
 import KanbanBoard from '../components/KanbanBoard'
 import RootCauseModal from '../components/RootCauseModal'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
 import {
   FolderKanban,
   CheckSquare,
@@ -43,7 +45,11 @@ import {
   List,
   ShieldAlert,
   Activity,
-  Network
+  Network,
+  Brain,
+  MessageSquareText,
+  SlidersHorizontal,
+  FileSpreadsheet
 } from 'lucide-react'
 
 const TABS = [
@@ -387,27 +393,18 @@ export default function ProjectDetail() {
   }
 
   if (loading) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="h-8 w-48 bg-slate-900 rounded-lg animate-pulse mb-6" />
-        <div className="h-40 bg-slate-900/60 rounded-2xl animate-pulse" />
-      </div>
-    )
+    return <LoadingState message="Loading project workspace..." />
   }
 
   if (error || !project) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
-        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-        <h2 className="text-xl font-bold text-white">Project Not Found or Access Denied</h2>
-        <p className="mt-1 text-slate-400 text-sm">{error || 'Unable to retrieve project.'}</p>
-        <Link
-          to="/projects"
-          className="mt-6 inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 font-medium text-sm"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Projects
-        </Link>
-      </div>
+      <ErrorState
+        title="Project Not Found or Access Denied"
+        message={error || 'Unable to retrieve project.'}
+        onRetry={loadProjectData}
+        backTo="/projects"
+        backLabel="Back to Projects"
+      />
     )
   }
 
@@ -469,6 +466,41 @@ export default function ProjectDetail() {
               className="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Network className="w-4 h-4 text-emerald-400" /> Dependency Graph
+            </Link>
+
+            <Link
+              to={`/projects/${projectId}/risk-radar`}
+              className="bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <ShieldAlert className="w-4 h-4 text-purple-400" /> Risk Radar
+            </Link>
+
+            <Link
+              to={`/projects/${projectId}/brain`}
+              className="bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Brain className="w-4 h-4 text-sky-400" /> Project Brain
+            </Link>
+
+            <Link
+              to={`/projects/${projectId}/meetings`}
+              className="bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <MessageSquareText className="w-4 h-4 text-amber-400" /> Meetings
+            </Link>
+
+            <Link
+              to={`/projects/${projectId}/simulate`}
+              className="bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4 text-cyan-400" /> What-If
+            </Link>
+
+            <Link
+              to={`/projects/${projectId}/retrospective`}
+              className="bg-fuchsia-600/20 hover:bg-fuchsia-600/30 text-fuchsia-300 border border-fuchsia-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-fuchsia-400" /> Retrospective
             </Link>
 
             {isPm && (

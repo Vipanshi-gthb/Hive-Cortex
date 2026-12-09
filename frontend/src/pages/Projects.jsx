@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { getProjects, createProject } from '../api/projects'
 import { useAuth } from '../context/AuthContext'
+import LoadingState from '../components/LoadingState'
+import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
 import {
   FolderKanban,
   Plus,
@@ -142,31 +145,31 @@ export default function Projects() {
 
       {/* Error state */}
       {error && (
-        <div className="mb-6 p-4 bg-rose-950/40 border border-rose-500/30 rounded-xl text-rose-300 text-sm flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{error}</span>
-        </div>
+        <ErrorState
+          title="Unable to Load Projects"
+          message={error}
+          onRetry={fetchProjects}
+          className="my-6"
+        />
       )}
 
       {/* Loading Skeleton */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-48 bg-slate-900/60 rounded-2xl border border-slate-800 animate-pulse p-6" />
-          ))}
-        </div>
-      ) : filteredProjects.length === 0 ? (
-        <div className="text-center py-16 bg-slate-900/30 border border-slate-800/60 rounded-2xl">
-          <FolderKanban className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-slate-300">No projects found</h3>
-          <p className="mt-1 text-sm text-slate-500 max-w-sm mx-auto">
-            {search
+        <LoadingState variant="cards" cards={3} message="Loading projects..." />
+      ) : !error && filteredProjects.length === 0 ? (
+        <EmptyState
+          icon={FolderKanban}
+          title="No projects found"
+          description={
+            search
               ? 'No projects match your search criteria.'
               : isPm
-              ? 'Get started by creating your first project above.'
-              : 'You are not assigned to any projects yet.'}
-          </p>
-        </div>
+              ? 'Get started by creating your first project.'
+              : 'You are not assigned to any projects yet.'
+          }
+          actionLabel={!search && isPm ? 'New Project' : undefined}
+          onAction={!search && isPm ? () => setIsModalOpen(true) : undefined}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProjects.map((project) => (

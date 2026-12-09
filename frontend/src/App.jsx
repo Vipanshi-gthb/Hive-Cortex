@@ -13,6 +13,11 @@ import ProjectDetail from './pages/ProjectDetail'
 import ProjectDashboard from './pages/ProjectDashboard'
 import AiProjectBuilder from './pages/AiProjectBuilder'
 import DependencyGraph from './pages/DependencyGraph'
+import RiskRadar from './pages/RiskRadar'
+import ProjectBrain from './pages/ProjectBrain'
+import MeetingAnalysis from './pages/MeetingAnalysis'
+import WhatIfSimulator from './pages/WhatIfSimulator'
+import Retrospective from './pages/Retrospective'
 
 function App() {
   return (
@@ -58,6 +63,46 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <DependencyGraph />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/risk-radar"
+                element={
+                  <ProtectedRoute>
+                    <RiskRadar />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/brain"
+                element={
+                  <ProtectedRoute>
+                    <ProjectBrain />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/meetings"
+                element={
+                  <ProtectedRoute>
+                    <MeetingAnalysis />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/simulate"
+                element={
+                  <ProtectedRoute>
+                    <WhatIfSimulator />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/projects/:id/retrospective"
+                element={
+                  <ProtectedRoute>
+                    <Retrospective />
                   </ProtectedRoute>
                 }
               />

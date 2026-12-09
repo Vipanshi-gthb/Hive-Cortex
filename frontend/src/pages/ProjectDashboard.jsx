@@ -6,6 +6,8 @@ import HealthScoreWidget from '../components/charts/HealthScoreWidget'
 import TaskStatusChart from '../components/charts/TaskStatusChart'
 import WorkloadChart from '../components/charts/WorkloadChart'
 import RiskRadarWidget from '../components/RiskRadarWidget'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
 import {
   ArrowLeft,
   Calendar,
@@ -15,7 +17,8 @@ import {
   Users,
   CheckSquare,
   Activity,
-  Layers
+  Layers,
+  ShieldAlert
 } from 'lucide-react'
 
 export default function ProjectDashboard() {
@@ -27,53 +30,44 @@ export default function ProjectDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true)
-        setError(null)
-        const [dash, wl, risks] = await Promise.all([
-          getProjectDashboard(projectId),
-          getProjectWorkload(projectId),
-          getProjectRisks(projectId).catch(() => null),
-        ])
-        setDashboardData(dash)
-        setWorkloadData(wl)
-        setRiskData(risks)
-      } catch (err) {
-        setError(err.message || 'Failed to load dashboard data.')
-      } finally {
-        setLoading(false)
-      }
+  const loadData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const [dash, wl, risks] = await Promise.all([
+        getProjectDashboard(projectId),
+        getProjectWorkload(projectId),
+        getProjectRisks(projectId).catch(() => null),
+      ])
+      setDashboardData(dash)
+      setWorkloadData(wl)
+      setRiskData(risks)
+    } catch (err) {
+      setError(err.message || 'Failed to load dashboard data.')
+    } finally {
+      setLoading(false)
     }
+  }
 
+  useEffect(() => {
     if (projectId) {
       loadData()
     }
   }, [projectId])
 
   if (loading) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-16 flex flex-col items-center justify-center text-slate-400">
-        <Activity className="w-8 h-8 animate-spin text-indigo-500 mb-3" />
-        <p className="text-sm">Calculating metrics and health score...</p>
-      </div>
-    )
+    return <LoadingState message="Calculating metrics and health score..." />
   }
 
   if (error || !dashboardData) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-        <h2 className="text-lg font-bold text-white mb-2">Error Loading Dashboard</h2>
-        <p className="text-sm text-slate-400">{error || 'Project data could not be retrieved.'}</p>
-        <Link
-          to={`/projects/${projectId}`}
-          className="mt-6 inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 font-medium text-sm"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Project
-        </Link>
-      </div>
+      <ErrorState
+        title="Error Loading Dashboard"
+        message={error || 'Project data could not be retrieved.'}
+        onRetry={loadData}
+        backTo={`/projects/${projectId}`}
+        backLabel="Back to Project"
+      />
     )
   }
 
@@ -102,6 +96,12 @@ export default function ProjectDashboard() {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to {projectName}
         </Link>
         <div className="flex items-center gap-2">
+          <Link
+            to={`/projects/${projectId}/risk-radar`}
+            className="text-xs px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 font-semibold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <ShieldAlert className="w-3.5 h-3.5 text-purple-400" /> Open Risk Radar
+          </Link>
           <span className="text-xs px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-medium">
             Project Analytics & Health
           </span>
@@ -176,7 +176,7 @@ export default function ProjectDashboard() {
 
       {/* AI Risk Detection & Grounded Insights Layer */}
       {riskData && (
-        <RiskRadarWidget riskData={riskData} isLoading={loading} />
+        <RiskRadarWidget riskData={riskData} isLoading={loading} projectId={projectId} />
       )}
 
       {/* Team Workload Section */}

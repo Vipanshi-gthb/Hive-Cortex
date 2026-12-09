@@ -15,6 +15,9 @@ import { getProjectDependencyGraph } from '../api/tasks'
 import { getProjectRisks } from '../api/ai'
 import TaskNode from '../components/graph/TaskNode'
 import TaskDetailsPanel from '../components/graph/TaskDetailsPanel'
+import LoadingState from '../components/LoadingState'
+import EmptyState from '../components/EmptyState'
+import ErrorState from '../components/ErrorState'
 import {
   ArrowLeft,
   GitBranch,
@@ -188,10 +191,10 @@ export default function DependencyGraph() {
           stroke: isHighlightedCritical
             ? '#f59e0b'
             : isDimmed
-            ? '#334155'
-            : e.type === 'BLOCKS'
-            ? '#f43f5e'
-            : '#818cf8',
+              ? '#334155'
+              : e.type === 'BLOCKS'
+                ? '#f43f5e'
+                : '#818cf8',
           strokeWidth: isHighlightedCritical ? 3.5 : isDimmed ? 1 : 2,
           opacity: isDimmed ? 0.35 : 1
         },
@@ -252,11 +255,10 @@ export default function DependencyGraph() {
                 setHighlightCriticalPath(nextState)
                 layoutAndSetGraph(rawNodes, rawEdges, criticalPathInfo, nextState)
               }}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                highlightCriticalPath
-                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-500/20'
-                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200'
-              }`}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${highlightCriticalPath
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-500/20'
+                : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200'
+                }`}
               title="Toggle Critical Path Highlighting"
             >
               <Flame className={`w-3.5 h-3.5 ${highlightCriticalPath ? 'text-amber-400 fill-amber-400 animate-pulse' : 'text-slate-400'}`} />
@@ -288,36 +290,32 @@ export default function DependencyGraph() {
       {/* Main Canvas Area */}
       <div className="flex-1 relative flex overflow-hidden">
         {loading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 z-20 space-y-2">
-            <Activity className="w-6 h-6 animate-spin text-indigo-500" />
-            <p className="text-xs text-slate-400">Rendering interactive graph topology...</p>
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-950/80 z-20">
+            <LoadingState message="Rendering interactive graph topology..." />
           </div>
         )}
 
         {error && (
-          <div className="m-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+          <div className="flex-1 flex items-center justify-center p-6">
+            <ErrorState
+              title="Unable to Load Dependency Graph"
+              message={error}
+              onRetry={() => window.location.reload()}
+              backTo={`/projects/${projectId}`}
+              backLabel="Back to Project"
+            />
           </div>
         )}
 
         {!loading && !error && rawNodes.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500">
-              <Layers className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-200">No Tasks in Project</h3>
-              <p className="text-xs text-slate-500 max-w-sm mt-1">
-                Add tasks and dependencies to this project to visualize its dependency graph and critical blockers.
-              </p>
-            </div>
-            <Link
-              to={`/projects/${projectId}`}
-              className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
-            >
-              Go to Project Tasks
-            </Link>
+          <div className="flex-1 flex items-center justify-center p-8">
+            <EmptyState
+              icon={Layers}
+              title="No Tasks in Project"
+              description="Add tasks and dependencies to this project to visualize its dependency graph and critical blockers."
+              actionLabel="Go to Project Tasks"
+              actionTo={`/projects/${projectId}`}
+            />
           </div>
         ) : (
           <div className="flex-1 h-full w-full">

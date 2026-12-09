@@ -1,7 +1,7 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { LogOut, LayoutDashboard, Terminal, FolderKanban, Sparkles } from 'lucide-react'
+import { LogOut, LayoutDashboard, Terminal, FolderKanban, Sparkles, Menu, X } from 'lucide-react'
 
 const ROLE_STYLES = {
   PROJECT_MANAGER: {
@@ -24,8 +24,10 @@ const ROLE_STYLES = {
 export default function Navbar() {
   const { user, isAuthenticated, role, logout } = useAuth()
   const navigate = useNavigate()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const handleLogout = () => {
+    setMobileMenuOpen(false)
     logout()
     navigate('/login')
   }
@@ -188,8 +190,79 @@ export default function Navbar() {
                 </Link>
               </div>
             )}
+
+            {/* Mobile Menu Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Drawer Navigation */}
+        {mobileMenuOpen && (
+          <div className="md:hidden py-3 border-t border-slate-800 space-y-1 text-sm font-medium">
+            <NavLink
+              to="/"
+              end
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `block px-3 py-2 rounded-lg ${isActive ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-900'}`
+              }
+            >
+              Overview
+            </NavLink>
+            {isAuthenticated && (
+              <>
+                <NavLink
+                  to="/projects"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 px-3 py-2 rounded-lg ${isActive ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-900'}`
+                  }
+                >
+                  <FolderKanban className="w-4 h-4" aria-hidden="true" /> Projects
+                </NavLink>
+                <NavLink
+                  to="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 px-3 py-2 rounded-lg ${isActive ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-900'}`
+                  }
+                >
+                  <LayoutDashboard className="w-4 h-4" aria-hidden="true" /> Dashboard
+                </NavLink>
+              </>
+            )}
+            {isAuthenticated && role === 'PROJECT_MANAGER' && (
+              <>
+                <NavLink
+                  to="/ai-builder"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 px-3 py-2 rounded-lg ${isActive ? 'bg-indigo-950/50 text-indigo-300' : 'text-indigo-300 hover:bg-slate-900'}`
+                  }
+                >
+                  <Sparkles className="w-4 h-4" aria-hidden="true" /> AI Builder
+                </NavLink>
+                <NavLink
+                  to="/pm-console"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 px-3 py-2 rounded-lg ${isActive ? 'bg-purple-950/50 text-purple-300' : 'text-purple-300 hover:bg-slate-900'}`
+                  }
+                >
+                  <Terminal className="w-4 h-4" aria-hidden="true" /> PM Console
+                </NavLink>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </nav>
   )
