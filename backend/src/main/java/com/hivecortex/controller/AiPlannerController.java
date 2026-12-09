@@ -8,6 +8,7 @@ import com.hivecortex.dto.PlanGenerationRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -15,6 +16,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/ai")
+@PreAuthorize("hasRole('PROJECT_MANAGER')")
 public class AiPlannerController {
 
     private final AiPlannerService aiPlannerService;
