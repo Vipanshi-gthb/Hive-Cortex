@@ -1,3 +1,0 @@
-do not commit with the prompt number only the text 
-(for example :-instead of committing like PROMPT 009: Registration & Login Endpoints, do only this Registration & Login Endpoints)
-and allow me to commit after every prompt

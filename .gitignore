@@ -8,6 +8,7 @@ ROADMAP.md
 .env.local
 .env.development.local
 .env.test.local
+.env.production
 .env.production.local
 *.env
 
@@ -58,3 +59,10 @@ build/
 # Logs
 logs/
 *.log
+
+# Local document uploads
+uploads/
+
+# Local planning and prompt notes (kept locally, not tracked in GitHub)
+ANTIGRAVITY_PHASES.md
+prompt.txt
