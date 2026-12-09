@@ -47,7 +47,7 @@ public class Task {
     @Column(name = "priority", nullable = false, length = 50)
     private TaskPriority priority = TaskPriority.MEDIUM;
 
-    @Column(name = "estimate_hours")
+    @Column(name = "estimate_hours", columnDefinition = "numeric(6, 2)")
     private Double estimateHours;
 
     @Column(name = "due_date")
