@@ -1,0 +1,80 @@
+# ==============================================================================
+# Hive-Cortex — Production Profile (SPRING_PROFILES_ACTIVE=prod)
+# All secrets and deployment-specific settings MUST be supplied via environment
+# variables in the hosting platform (Render / Railway). Zero secrets hardcoded.
+# ==============================================================================
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-exception: false
+    include-binding-errors: never
+    whitelabel:
+      enabled: false
+
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: ${DATABASE_DRIVER_CLASS_NAME:org.postgresql.Driver}
+    hikari:
+      initialization-fail-timeout: 10000
+      connection-timeout: 15000
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: ${HIBERNATE_DIALECT:org.hibernate.dialect.PostgreSQLDialect}
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
+
+# ------------------------------------------------------------------------------
+# Production CORS — strictly restricted to the deployed frontend origin (no *)
+# ------------------------------------------------------------------------------
+cors:
+  allowed-origin: ${CORS_ALLOWED_ORIGIN}
+
+# ------------------------------------------------------------------------------
+# JWT Configuration — strong secret mandatory in production (no default fallback)
+# ------------------------------------------------------------------------------
+jwt:
+  secret: ${JWT_SECRET}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+# ------------------------------------------------------------------------------
+# AI / Gemini — backend-only secret
+# ------------------------------------------------------------------------------
+gemini:
+  api:
+    key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-1.5-flash}
+  embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+
+# ------------------------------------------------------------------------------
+# Document Storage — ephemeral disk fallback; configure S3/GCS adapter or
+# persistent volume mount for durable production document retention.
+# ------------------------------------------------------------------------------
+storage:
+  documents:
+    dir: ${DOCUMENT_STORAGE_DIR:/tmp/hivecortex/uploads/documents}
+    max-size-bytes: ${DOCUMENT_MAX_SIZE_BYTES:10485760}
+
+logging:
+  level:
+    root: WARN
+    com.hivecortex: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
